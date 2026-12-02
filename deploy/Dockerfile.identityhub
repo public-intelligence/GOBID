@@ -1,0 +1,21 @@
+# IdentityHub API (.NET 10). Build context: the repository root.
+#   docker build -f deploy/Dockerfile.identityhub -t identityhub-api:<tag> .
+# The folders application/ and domain/ are lowercase.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY IdentityHub-BackEnd/IdentityHub/IdentityHub.csproj                 IdentityHub/
+COPY IdentityHub-BackEnd/IdentityHub.Service/IdentityHub.Service.csproj IdentityHub.Service/
+COPY IdentityHub-BackEnd/application/IdentityHub.Application.csproj     application/
+COPY IdentityHub-BackEnd/domain/IdentityHub.Domain.csproj               domain/
+RUN dotnet restore IdentityHub/IdentityHub.csproj
+COPY IdentityHub-BackEnd/ ./
+RUN dotnet publish IdentityHub/IdentityHub.csproj -c Release -o /app --no-restore \
+ && rm -f /app/appsettings.Development.json
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app .
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER app
+ENTRYPOINT ["dotnet", "IdentityHub.dll"]

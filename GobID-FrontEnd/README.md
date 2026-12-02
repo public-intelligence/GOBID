@@ -2,7 +2,7 @@
 
 Angular 20 application that hosts the GOB-ID sign-in pages used by every connected application, and the administration console for organizations, applications (including machine-to-machine credentials), users, roles, permissions, policies, sessions and staff.
 
-See the [repository README](../README.md) for the overall architecture.
+See the [repository README](../README.md) for the overall architecture. The [frontend chapter](../docs/frontend.md) of the technical manual has the details.
 
 ## Pages
 

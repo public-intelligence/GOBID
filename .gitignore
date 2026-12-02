@@ -19,3 +19,7 @@ GobID-BackEnd/GOBID.UnitTest_Main/
 
 # Configuración personal de Claude Code de cada desarrollador
 .claude/settings.local.json
+
+# Filled deployment settings and certificates
+deploy/*.env
+deploy/certs/

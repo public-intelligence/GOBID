@@ -1,0 +1,67 @@
+# GOB-ID platform: API, web and IdentityHub. Reference for a single Linux host with Docker.
+# See docs/deployment.md. Run from this folder:
+#   cp gobid-api.env.example gobid-api.env && cp identityhub-api.env.example identityhub-api.env
+#   (fill them, chmod 600 *.env)
+#   docker compose build && docker compose up -d                  # behind your own reverse proxy
+#   docker compose --profile proxy up -d                          # with the bundled nginx proxy
+name: gobid
+
+services:
+  gobid-api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: gobid-api:${GOBID_TAG:-latest}
+    env_file: gobid-api.env
+    ports:
+      - "127.0.0.1:30011:8080"          # local only: reached through the proxy
+    networks: [edge, internal]
+    restart: unless-stopped
+
+  gobid-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+      secrets: [npmrc]
+      args:
+        APP_URL: ${GOBID_PUBLIC_URL:?set GOBID_PUBLIC_URL in .env}
+        API_URL: ${GOBID_PUBLIC_URL}/api/v1
+    image: gobid-web:${GOBID_TAG:-latest}
+    ports:
+      - "127.0.0.1:30010:80"
+    networks: [edge]
+    restart: unless-stopped
+
+  # No authentication: it must stay on the internal network only. Never attach it to "edge".
+  identityhub-api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.identityhub
+    image: identityhub-api:${IH_TAG:-latest}
+    env_file: identityhub-api.env
+    ports:
+      - "127.0.0.1:30012:8080"          # local only, for health checks
+    networks: [internal]
+    restart: unless-stopped
+
+  # Optional TLS reverse proxy. Skip it if the host already has one (see proxy/gobid.conf).
+  proxy:
+    profiles: [proxy]
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./proxy:/etc/nginx/conf.d:ro
+      - ./certs:/etc/nginx/certs:ro
+    networks: [edge]
+    depends_on: [gobid-api, gobid-web]
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  internal: {}
+
+secrets:
+  npmrc:
+    file: ${NPMRC_PATH:-${HOME}/.npmrc}

@@ -2,7 +2,7 @@
 
 ASP.NET Core (.NET 8) API for authentication, authorization and tokens: sign-in by redirect, token issuing and refresh, sessions, role-based and attribute-based access control (RBAC and ABAC), machine-to-machine credentials, and the administration of organizations, applications, users, roles, permissions and policies.
 
-See the [repository README](../README.md) for the overall architecture.
+See the [repository README](../README.md) for the overall architecture. The technical manual has the details: [backend](../docs/backend.md), [configuration](../docs/configuration.md) and [security](../docs/security.md).
 
 ## Structure
 

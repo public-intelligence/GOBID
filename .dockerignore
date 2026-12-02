@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.angular
+**/.vs
+**/.vscode
+**/.DS_Store
+**/.npmrc
+**/secrets.local.json
+GobID-BackEnd/GOBID.UnitTest_Main
+deploy/*.env
+deploy/certs

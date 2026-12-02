@@ -1,6 +1,6 @@
 # GOB-ID database
 
-SQL Server scripts that create the **structure** of the GOB-ID database: 29 tables (with their indexes, defaults and foreign keys) and the 54 stored procedures the API calls. **They load no data.**
+SQL Server scripts that create the **structure** of the GOB-ID database (see also the [database chapter](../docs/database.md) of the technical manual): 29 tables (with their indexes, defaults and foreign keys) and the 54 stored procedures the API calls. **They load no data.**
 
 ```
 GobID-DB/

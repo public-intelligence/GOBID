@@ -5,6 +5,7 @@
 Shared identity and access control platform for government applications. Many applications share a single sign-on and a common administration of users, institutions, roles, permissions and access policies.
 
 - [Overview](#overview)
+- [Documentation](#documentation)
 - [Architecture](#architecture)
 - [Repository structure](#repository-structure)
 - [Tech stack](#tech-stack)
@@ -30,6 +31,23 @@ Shared identity and access control platform for government applications. Many ap
 - **Administration console.** It manages organizations, applications and their credentials, users, roles, permissions, policies, sessions and staff.
 - **IdentityHub.** Person and legal-entity lookups, a shared registry that GOB-ID uses to identify people.
 
+## Documentation
+
+The technical manual is in [`docs/`](docs/README.md):
+
+| Chapter | Content |
+|---|---|
+| [Architecture](docs/architecture.md) | Components, flows, design decisions and known limitations |
+| [Installation](docs/installation.md) | Local environment step by step, including the minimum data and the first administrator |
+| [Configuration](docs/configuration.md) | Every setting of the API, IdentityHub and the web application |
+| [Backend](docs/backend.md) | API structure, authentication, authorization, endpoints, data access |
+| [Frontend](docs/frontend.md) | Angular structure, routes, guards, permissions, i18n, builds |
+| [Database](docs/database.md) | Domain model, tables, stored procedures, schema changes |
+| [IdentityHub](docs/identityhub.md) | Person and legal-entity registry |
+| [Security](docs/security.md) | Keys, tokens, sessions, access control, secrets, hardening checklist |
+| [Integration](docs/integration.md) | How a client application signs in and validates tokens; M2M |
+| [Deployment runbook](docs/deployment.md) | Docker deployment, verification, updates, rollback, backups, troubleshooting |
+
 ## Architecture
 
 ```
@@ -51,12 +69,14 @@ Shared identity and access control platform for government applications. Many ap
 | [`GobID-FrontEnd/`](GobID-FrontEnd/README.md) | Sign-in pages and administration console | Angular 20 |
 | [`GobID-DB/`](GobID-DB/README.md) | SQL scripts that create the GOB-ID database structure (no data) | SQL Server |
 | [`IdentityHub-BackEnd/`](IdentityHub-BackEnd/README.md) | IdentityHub API: person and legal-entity lookups | .NET 10 |
+| [`docs/`](docs/README.md) | Technical manual | Markdown |
+| [`deploy/`](deploy) | Reference deployment: Dockerfiles, Docker Compose, nginx proxy, settings templates | Docker |
 
 ## Tech stack
 
 | Component | Stack |
 |---|---|
-| GOB-ID API | ASP.NET Core 8, EF Core and Dapper over SQL Server stored procedures, JWT (HS256), BCrypt, FluentValidation, AutoMapper, Swagger, Serilog, Exceptionless, Microsoft Graph and MailKit for email |
+| GOB-ID API | ASP.NET Core 8, EF Core and Dapper over SQL Server stored procedures, JWT (HS256), BCrypt, FluentValidation, AutoMapper, Swagger, Exceptionless, Microsoft Graph for email |
 | GOB-ID web | Angular 20, Tailwind CSS 4, `@public-intelligence/ui-core`, Karma and Jasmine |
 | IdentityHub API | ASP.NET Core 10, EF Core with migrations, OpenAPI and Scalar |
 | Databases | SQL Server: one database for GOB-ID and one for IdentityHub |
@@ -74,7 +94,7 @@ Shared identity and access control platform for government applications. Many ap
 
 1. **GOB-ID database.**
    - Create an empty database and run [`GobID-DB/install.sql`](GobID-DB/README.md).
-   - Then load the minimum data described there: catalogs, the GOB-ID application and its permissions, and a first administrator.
+   - Then load the minimum data: catalogs, the GOB-ID application and its permissions, and a first administrator. The [installation guide](docs/installation.md#3-load-the-minimum-data) has a ready script.
 2. **IdentityHub database.** From `IdentityHub-BackEnd/`:
 
    ```bash
@@ -89,7 +109,7 @@ Shared identity and access control platform for government applications. Many ap
    - Configure `~/.npmrc` for GitHub Packages (see the [frontend README](GobID-FrontEnd/README.md)).
    - Run `npm install && npm start` from `GobID-FrontEnd/`. It opens on `http://localhost:4200`.
 
-Each project README has the details of its configuration.
+The [installation guide](docs/installation.md) has every step in detail, and each project README has the details of its configuration.
 
 ## How an application signs in
 
@@ -101,7 +121,7 @@ Each project README has the details of its configuration.
    - a rotating refresh token, which is renewed at `POST /api/v1/Auth/refresh`.
 5. **Validation.** The application validates tokens with its own application secret: the key id is `app:{applicationId}`.
 
-Services without a user use their M2M credential at `POST /api/v1/Auth/app/token`.
+Services without a user use their M2M credential at `POST /api/v1/Auth/app/token`. The [integration guide](docs/integration.md) has the details and examples.
 
 ## Testing
 
@@ -112,12 +132,16 @@ There is no meaningful automated test suite in this repository yet. GobID-FrontE
 - **Secrets** are empty strings in the repository. In a server, provide them through environment variables or a secret store. Never commit them.
 - **IdentityHub has no authentication.** Keep it on an internal network, reachable only by the GOB-ID API.
 - **Behind a reverse proxy,** forward the client IP correctly: ABAC policies by IP range depend on it.
+- **Publish only `/api/` of the API** through the proxy and block `/swagger`.
 - **Every application** that signs in through GOB-ID needs its `redirect_url` registered exactly as it sends it.
+
+The [deployment runbook](docs/deployment.md) covers a full installation with Docker, and [`docs/security.md`](docs/security.md#hardening-checklist) has the hardening checklist.
 
 ## Contributing
 
 - Work in a branch from `development` and open a pull request against it. `master` receives approved versions.
 - Database changes go to [`GobID-DB/`](GobID-DB/README.md): one file per table or stored procedure, and keep `install.sql` in dependency order.
+- Update the [technical manual](docs/README.md) in the same pull request when a change affects settings, the database, permissions, the API or the deployment.
 
 ## Third-party software
 

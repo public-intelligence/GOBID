@@ -1,0 +1,25 @@
+# GOB-ID API (.NET 8). Build context: the repository root.
+#   docker build -f deploy/Dockerfile.api -t gobid-api:<tag> .
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY GobID-BackEnd/nuget.config ./
+COPY GobID-BackEnd/GOBID.Api/GOBID.Api.csproj                       GOBID.Api/
+COPY GobID-BackEnd/GOBID.Aplication/GOBID.Application.csproj        GOBID.Aplication/
+COPY GobID-BackEnd/GOBID.Domain/GOBID.Domain.csproj                 GOBID.Domain/
+COPY GobID-BackEnd/GOBID.Infrastructure/GOBID.Infrastructure.csproj GOBID.Infrastructure/
+RUN dotnet restore GOBID.Api/GOBID.Api.csproj
+COPY GobID-BackEnd/GOBID.Api            GOBID.Api/
+COPY GobID-BackEnd/GOBID.Aplication     GOBID.Aplication/
+COPY GobID-BackEnd/GOBID.Domain         GOBID.Domain/
+COPY GobID-BackEnd/GOBID.Infrastructure GOBID.Infrastructure/
+RUN dotnet publish GOBID.Api/GOBID.Api.csproj -c Release -o /app --no-restore \
+ && rm -f /app/appsettings.Development.json /app/secrets*.json
+
+# Debian-based runtime: includes ICU and tzdata, needed by time-window policies.
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER app
+ENTRYPOINT ["dotnet", "GOBID.Api.dll"]
