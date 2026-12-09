@@ -3,6 +3,7 @@
 How to get GOB-ID running on a workstation: both databases, both APIs and the web application, with a first administrator. For servers, see [deployment.md](deployment.md); most steps are the same.
 
 - [Prerequisites](#prerequisites)
+- [Dependencies](#dependencies)
 - [1. Get the code](#1-get-the-code)
 - [2. GOB-ID database](#2-gob-id-database)
 - [3. Load the minimum data](#3-load-the-minimum-data)
@@ -23,7 +24,6 @@ How to get GOB-ID running on a workstation: both databases, both APIs and the we
 | Node.js and npm | 22 | Web application |
 | SQL Server | 2019 or later (Developer or Express is fine), or Azure SQL Database. **With Full-Text Search** for IdentityHub. | Databases |
 | `sqlcmd` | | Running `install.sql` |
-| GitHub token | with `read:packages` | Installing `@public-intelligence/ui-core` |
 
 SQL Server in Docker works well for development:
 
@@ -34,6 +34,72 @@ docker run -d --name gobid-sql -p 1433:1433 \
 ```
 
 > The official SQL Server Linux image does not include Full-Text Search. For IdentityHub, either install the `mssql-server-fts` package in a custom image or use a Windows / VM installation with the feature.
+
+## Dependencies
+
+### Operating system
+
+GOB-ID and IdentityHub build on Windows, macOS and Linux. The commands in this guide are written for a Bash shell; on Windows, use Git Bash or WSL. With SQL Server, IdentityHub needs Full-Text Search, which the official SQL Server Linux container image does not include; PostgreSQL has full-text search built in.
+
+### Build tools
+
+| Tool | Version | Needed for |
+|---|---|---|
+| .NET SDK | 8 | GOB-ID API |
+| .NET SDK | 10 | IdentityHub API |
+| `dotnet-ef` | 10 | IdentityHub migrations |
+| Node.js and npm | 22 | GOB-ID web |
+| `psql` (PostgreSQL) or `sqlcmd` (SQL Server) | Any | Running the `GobID-DB` install script |
+| OpenSSL, and `htpasswd` or Python with `bcrypt` | Any | Generating keys and the first password hash |
+| Docker Engine and Docker Compose | Compose v2 | Reference deployment in `deploy/` (optional for development) |
+
+### External dependencies
+
+| Dependency | Version | Purpose | Required |
+|---|---|---|---|
+| PostgreSQL | 17 | GOB-ID and IdentityHub databases | Yes (default) |
+| SQL Server or Azure SQL Database | 2019 or later, with Full-Text Search | Alternative database | No |
+| PDS | Current release | Organizational structure, positions and localities | Only for the staff and position screens |
+| Document service | Current release | Profile photos | No |
+| Microsoft Graph | v1.0 API (`Microsoft.Graph` 5.103.0) | Email: confirmation, password recovery, new device | No: without it, emails are not sent |
+| Exceptionless | `Exceptionless` 4.8.0 client | Error tracking | No |
+| Azure Key Vault | `Azure.Identity` 1.19.0 | Secrets in local development | No |
+
+### Internal dependencies
+
+| Dependency | Version | Purpose |
+|---|---|---|
+| IdentityHub | In this repository | Person and legal-entity lookups used by the GOB-ID API |
+| `@public-intelligence/ui-core` | 0.0.16 (public npm, Apache-2.0) | CPI interface components used by the GOB-ID web |
+| `GobID-DB` scripts | In this repository | Structure of the GOB-ID database |
+
+### Main libraries
+
+| Application | Library | Version |
+|---|---|---|
+| GOB-ID API | ASP.NET Core and Entity Framework Core | 8.0 |
+| GOB-ID API | Dapper | 2.1.66 |
+| GOB-ID API | FluentValidation | 11.2.1 |
+| GOB-ID API | AutoMapper | 14.0.0 |
+| GOB-ID API | BCrypt.Net-Next | 4.0.3 |
+| GOB-ID API | Microsoft.IdentityModel and System.IdentityModel.Tokens.Jwt | 8.15.0 |
+| GOB-ID API | Swashbuckle (Swagger) | 6.5.0 |
+| IdentityHub | ASP.NET Core and Entity Framework Core | 10.0.10 |
+| IdentityHub | Scalar | 2.16.15 |
+| GOB-ID web | Angular | 20.0 |
+| GOB-ID web | Transloco | 8.4.0 |
+| GOB-ID web | Tailwind CSS | 4.1.11 |
+| GOB-ID web | RxJS | 7.8.2 |
+
+The full list, with licenses, is in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md). Exact versions are pinned in the `.csproj` files and in `GobID-FrontEnd/package-lock.json`.
+
+### Build and run the tests
+
+| Application | Folder | Build | Tests |
+|---|---|---|---|
+| GOB-ID API | `GobID-BackEnd` | `dotnet build` | No test project yet |
+| IdentityHub | `IdentityHub-BackEnd` | `dotnet build` | No test project yet |
+| GOB-ID web | `GobID-FrontEnd` | `npm ci`, `npm run build` | `npm test` (Angular's default spec only) |
 
 ## 1. Get the code
 
@@ -213,7 +279,12 @@ cd ..
    dotnet user-secrets set --project $P "DmsApiSettings:clientId" ""
    ```
 
-   The last three keep the API starting without PDS or the document service: their screens (positions, localities, photos) will show errors until they exist. To load several values at once from a JSON file, see [`GobID-BackEnd/docs/local-setup.md`](../GobID-BackEnd/docs/local-setup.md).
+   The last three let the API start without the services it connects to, which are not part of this repository:
+
+   - **PDS** (organizational structure, positions and localities). The staff and position screens show errors until a PDS is connected.
+   - **Document service** (profile photos). Without it, photos are disabled.
+
+   Email is also optional: without Microsoft Graph settings, sign-in works, but confirmation, password recovery and new-device emails are not sent (see [configuration.md](configuration.md)). To load several values at once from a JSON file, see [`GobID-BackEnd/docs/local-setup.md`](../GobID-BackEnd/docs/local-setup.md).
 
 2. Run it:
 
@@ -241,12 +312,7 @@ curl http://localhost:5135/health                            # Healthy
 
 ## 7. GOB-ID web
 
-1. Configure GitHub Packages in your user `~/.npmrc` (never in the repository):
-
-   ```
-   @public-intelligence:registry=https://npm.pkg.github.com
-   //npm.pkg.github.com/:_authToken=<token with read:packages>
-   ```
+1. `@public-intelligence/ui-core` installs from the public npm registry; no token is needed.
 
 2. Check `src/environments/environment.development.ts`:
    - `apiUrl`: `https://localhost:7053/api/v1`;

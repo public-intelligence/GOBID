@@ -26,7 +26,7 @@ How to deploy GOB-ID and IdentityHub on a Linux server with Docker, behind a TLS
                     Internet
                        │ 443 (80 → 301)
               ┌────────▼─────────┐
-              │  reverse proxy   │  TLS · overwrites X-Forwarded-For · blocks /swagger and smtp-test
+              │  reverse proxy   │  TLS · overwrites X-Forwarded-For · blocks /swagger
               └───┬──────────┬───┘
         /         │          │  /api/                       network "edge"
         ┌─────────▼──┐  ┌────▼──────────┐
@@ -168,7 +168,7 @@ sudo certbot certonly --standalone -d gobid.example.gob.do \
 
 - `/api/` → `127.0.0.1:30011`, everything else → `127.0.0.1:30010`;
 - overwrite `X-Forwarded-For` with the client address and send `X-Forwarded-Proto: https`;
-- block `/swagger` and `/api/v1/Auth/smtp-test`;
+- block `/swagger`;
 - allow bodies of 10 MB (profile photos).
 
 If a CDN or WAF sits in front of the proxy, make the proxy set `X-Forwarded-For` from the CDN's client-address header (for example `CF-Connecting-IP`) and accept traffic only from the CDN ranges; otherwise IP policies and audit see the CDN's addresses.
@@ -276,6 +276,6 @@ Copy backups off the database server and **test a restore** periodically.
 
 The images and settings are the same on other platforms:
 
-- **Azure App Service:** one Web App for the API (container or code), one for IdentityHub with access restrictions (VNet integration, no public access), and the web bundle on Static Web Apps or Storage static website (`src/routes.json` provides the SPA fallback for Static Web Apps). Put secrets in Key Vault and reference them from App Settings with the exact setting names; see [`GobID-BackEnd/docs/secrets-rules.md`](../GobID-BackEnd/docs/secrets-rules.md).
+- **Azure App Service:** one Web App for the API (container or code), one for IdentityHub with access restrictions (VNet integration, no public access), and the web bundle on Static Web Apps or Storage static website (`src/routes.json` provides the SPA fallback for Static Web Apps). Put secrets in Key Vault and reference them from App Settings with the exact setting names listed in `GOBID.Api/secrets.example.json`.
 - **Kubernetes:** one Deployment per image, IdentityHub as a `ClusterIP` service only, secrets as Kubernetes Secrets or a CSI secret store, and an Ingress with the same rules as `deploy/proxy/gobid.conf`.
 - **IIS on Windows:** publish the APIs with `dotnet publish -c Release` and the ASP.NET Core Hosting Bundle; serve the web bundle as a static site with URL Rewrite falling back to `index.html`.
