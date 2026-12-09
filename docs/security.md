@@ -95,7 +95,7 @@ key(app) = HMAC-SHA256( key = Jwt:Key,
 
 ## Configuration secrets
 
-The API has seven secret settings. In the repository they are always empty strings; [`GobID-BackEnd/docs/secrets-rules.md`](../GobID-BackEnd/docs/secrets-rules.md) has the rules the team follows.
+The API has seven secret settings. In the repository they are always empty strings; their keys, without values, are listed in `GOBID.Api/secrets.example.json`.
 
 | Setting | What breaks if it leaks |
 |---|---|
@@ -132,7 +132,7 @@ openssl rand -base64 48 | tr '+/' '-_' | tr -d '='       # Jwt:AppKey (base64url
 | GOB-ID API | Through the proxy, path `/api/` only |
 | IdentityHub API | Internal network only. **No public name or port.** |
 | SQL Server | Internal network or firewall allow-list of the API hosts |
-| `/swagger`, `/api/v1/Auth/smtp-test` | Blocked at the proxy |
+| `/swagger` | Blocked at the proxy |
 | IdentityHub `/openapi`, `/scalar` | Only in Development; never public |
 
 Serve GOB-ID on **its own host name** (for example `gobid.example.gob.do`), not under a path of another application: the web application keeps its token in `sessionStorage`, which is shared by everything on the same origin.
@@ -145,7 +145,7 @@ Before going live:
 - [ ] Secrets only in environment files with `600` permissions or a secret store.
 - [ ] Database logins with least privilege; `sa` disabled or with a strong password and not used by applications.
 - [ ] Reverse proxy with TLS 1.2+, `X-Forwarded-For` **overwritten** with the client address, `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` on the API.
-- [ ] Only `/api/` of the API published; `/swagger` and `/api/v1/Auth/smtp-test` blocked.
+- [ ] Only `/api/` of the API published; `/swagger` blocked.
 - [ ] IdentityHub reachable only from the API (and other trusted backends).
 - [ ] `AllowedClientOrigins` limited to the GOB-ID web URL (and the origins that really call the API from a browser).
 - [ ] Every application's `redirect_url` registered exactly, with HTTPS.
@@ -185,4 +185,4 @@ GOB-ID and IdentityHub process personal data: names, national id numbers, birth 
 
 ## Reporting a vulnerability
 
-Do not open a public issue or pull request describing a vulnerability. Report it privately to the maintainers of the repository (the copyright holders in the [README](../README.md#license)).
+Do not open a public issue or pull request describing a vulnerability. Report it privately, through GitHub Private Vulnerability Reporting or by email, as described in [`SECURITY.md`](../SECURITY.md).
